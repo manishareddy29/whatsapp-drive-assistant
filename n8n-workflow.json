@@ -1,0 +1,24 @@
+
+const input = $json["Body"];  // Twilio message
+const parts = input.split(" ");
+const command = parts[0].toUpperCase();
+
+let result = { command };
+
+switch (command) {
+  case "LIST":
+    result.folder = parts[1];
+    break;
+  case "DELETE":
+  case "MOVE":
+    result.file = parts[1];
+    result.target = parts[2] || null;
+    break;
+  case "SUMMARY":
+    result.folder = parts[1];
+    break;
+  default:
+    result.error = "Unrecognized command.";
+}
+
+return [{ json: result }];

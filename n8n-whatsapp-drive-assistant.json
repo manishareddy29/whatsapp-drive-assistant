@@ -1,0 +1,132 @@
+{
+  "name": "WhatsApp-Drive-Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "whatsapp-in",
+        "method": "POST"
+      },
+      "id": "1",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "\nconst input = $json[\"Body\"] || \"\";\nconst parts = input.trim().split(\" \");\nconst command = parts[0].toUpperCase();\n\nlet result = { command };\n\nswitch (command) {\n  case \"LIST\":\n  case \"SUMMARY\":\n    result.folder = parts[1];\n    break;\n  case \"DELETE\":\n  case \"MOVE\":\n    result.file = parts[1];\n    result.target = parts[2] || null;\n    break;\n  default:\n    result.error = \"Unrecognized command.\";\n}\n\nreturn [{ json: result }];\n"
+      },
+      "id": "2",
+      "name": "Command Parser",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "prompt": "Summarize the document in concise bullet points: {{$json[\"fileContent\"]}}"
+      },
+      "id": "3",
+      "name": "OpenAI Summarizer",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "list",
+        "useQueryString": false,
+        "query": "",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Google Drive (Placeholder)",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        500,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "url": "https://api.twilio.com/send",
+        "options": {
+          "bodyParametersUi": {
+            "parameter": [
+              {
+                "name": "To",
+                "value": "whatsapp:+1234567890"
+              },
+              {
+                "name": "Body",
+                "value": "Action completed!"
+              }
+            ]
+          }
+        }
+      },
+      "id": "5",
+      "name": "Respond to WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Command Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Command Parser": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Summarizer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Drive (Placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Respond to WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false
+}
